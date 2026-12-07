@@ -11,6 +11,8 @@ the next appliance fits. It answers before anyone flips the switch.
 
 **Live app: https://five-amps.amplify.app** ("Try a sample home" needs no account.)
 
+**Demo video (2 minutes): https://youtu.be/rOXGbUhjCQE**
+
 <p>
   <img src="docs/img/board.png" width="230" alt="The board: a gauge at 3.1 of 5.0 amps, with the appliances under it">
   <img src="docs/img/does-not-fit.png" width="230" alt="The air conditioner does not fit now, and the board offers to switch the washing machine off">
@@ -87,6 +89,13 @@ This is the new AWS Amplify (`amplify.jsonc`, `aws amplifygen3`), on its free Ba
   metered while it sleeps, so a board nobody is looking at costs nothing from the plan's allowance.
 - **Offline.** A service worker caches the app. Taps made offline go into an outbox in the
   browser and are replayed in order.
+- **A backend that was asleep.** The first request after a sleep takes seconds, and once the
+  gateway in front of the backend answered it with HTTP 504 instead
+  (see [The first request after a sleep](#the-first-request-after-a-sleep)). The app treats 502,
+  503 and 504 as "not reached yet", the same as no connection: it sends a sign-in or a sign-up
+  again by itself, a tap goes to the outbox, and the board shows its last copy and asks again.
+  A sign-up that got a 504 may still have made the account, so the app tries to sign in before it
+  asks for the account a second time.
 - **A guest board** lives only in the browser's storage until its owner shares it.
 - A Content-Security-Policy on the page; no third-party scripts, fonts or analytics.
 
@@ -101,11 +110,13 @@ is in [docs/measurements/](docs/measurements/).
 | Unit tests | 66 pass | `npm test` |
 | Backend checks: who can read and change what, the limits | 51 of 51 | `npm run check:backend` against the deployed backend |
 | End to end, two phone-sized browsers | 42 of 42 on the live app | `node tests/e2e.mjs https://five-amps.amplify.app <photo>` |
-| A tap on one phone, seen on the other | 3.6 to 4.7 s in fourteen runs of the end-to-end script; 1.3 to 5.4 s for the twelve changes in three recordings of the demo (1.3 to 4.3 s in the one the video uses) | the other phone asks every 4 s |
-| A tap made offline, sent after the connection returns | 0.3 to 0.8 s in the same fourteen runs | the end-to-end script |
+| Three phone-sized browsers while the backend "does not answer in time": a sign-up, a sign-in, a tap, a refresh and a reload each get an HTTP 504 | 18 of 18 on the live app. The 504 is given by the test in the browser, not by the backend. The same script on the version before the fix: 2 passed, 14 failed (some of the 14 follow from the first ones: a person who could not sign up cannot do the later steps) | `node tests/asleep.e2e.mjs https://five-amps.amplify.app` |
+| The first answer of a backend that was left alone for 7 to 15 minutes | 1.9 to 5.2 s in ten tries, against 0.2 to 1.5 s for the two answers right after it. One more first request, not timed, got an HTTP 504 and no answer | `scripts/measure-wake.mjs`, see [The first request after a sleep](#the-first-request-after-a-sleep) |
+| A tap on one phone, seen on the other | 3.6 to 4.7 s in seventeen runs of the end-to-end script; 1.3 to 5.4 s for the twelve changes in three recordings of the demo (1.3 to 4.3 s in the one the video uses) | the other phone asks every 4 s |
+| A tap made offline, sent after the connection returns | 0.3 to 0.8 s in the same seventeen runs | the end-to-end script |
 | A rating plate read from a photo | median 2.1 s over 16 photos and 2.8 s over 10 more, slowest 5.6 s; one read right after a deployment took 8.6 s | `scripts/measure-scan.mjs` |
 
-The fourteen end-to-end runs include the ones made while building. Three of them had one failing
+The seventeen end-to-end runs include the ones made while building. Three of them had one failing
 check: two early runs, since fixed, and one run made on purpose, to see a new check fail before
 its fix went in (a shared home was listed once per member on the Home tab). The last run, on the
 live app, passed all 42.
@@ -211,9 +222,10 @@ npm test                       # unit tests
 npm run lint && npx tsc -b     # lint and types
 npm run check:backend          # 51 checks against the backend in .env.local
 node tests/e2e.mjs <app url> [rating-plate photo] [folder for screenshots]
+node tests/asleep.e2e.mjs <app url>   # what the app does when the backend answers 504 (the test fakes the 504)
 ```
 
-The backend check and the end-to-end script sign up test accounts with `@example.com` addresses and
+The backend check and the two end-to-end scripts sign up test accounts with `@example.com` addresses and
 print them at the end. Delete them with
 `aws amplifygen3 backend user delete --env <env> --email <email> --yes`.
 
@@ -247,6 +259,43 @@ moves "last used", not that it prevents a pause seven days later; and GitHub tur
 workflows off after 60 days without activity in a repository. If the app ever answers "The server
 could not be reached", the fix is `aws amplifygen3 backend resume --env production`.
 
+### The first request after a sleep
+
+A backend that goes idle after 5 quiet minutes is what makes an unused board free. The first
+person who comes back pays for it with a wait. `scripts/measure-wake.mjs` leaves a backend alone,
+then sends the same request three times and times each answer. Ten tries on 7 December 2026, on
+the preview and the live backend:
+
+| First request after the quiet time | Quiet minutes before | First answer | The two answers after it |
+|---|---|---|---|
+| "Is anybody signed in here?", 3 tries | 7.0, 7.0, 11.6 | 1.9 s, 2.3 s, 4.7 s | 0.2 to 0.6 s |
+| A sign-in that is refused, 2 tries | 10.0, 10.4 | 4.1 s, 1.9 s | 0.6 to 0.7 s |
+| A sign-up with a new address, 5 tries | 12.0 to 15.1 | 2.8 s, 3.0 s, 5.1 s, 5.2 s, 5.2 s | 0.9 to 1.5 s |
+
+"Quiet" means that none of my scripts had sent that backend a request for that long. I did not
+read the backend's state before each try, so I cannot say that it was asleep every time, only
+that the first answer was always the slow one. A part of that is the new connection, which the
+next two requests reuse: the first request of a new process to a backend that was awake took
+0.4 to 0.75 s in six tries. Every try is in
+[docs/measurements/wake-timing.tsv](docs/measurements/wake-timing.tsv) and
+[awake-new-connection.txt](docs/measurements/awake-new-connection.txt).
+
+One first request was not answered at all. Before these timings, the first sign-up of
+`npm run check:backend`, sent to the preview backend about 10 minutes after its last request,
+came back as HTTP 504 with this error: "The backend did not answer in time (HTTP 504). The request
+may have been applied: check before resending a write." A minute later the same script passed all
+51 checks. I saw it once and could not make it happen again in the ten timed tries, so I cannot
+say how often it happens.
+
+That one 504 showed two faults in the app as it was then. The sign-up form printed that error
+text as it came. And when I played the same answer back to the app in a test, a signed-in person
+who reopened the app at such a moment was shown as signed out, without their home: the app had
+taken "not reached" for "signed out". The app now treats 502, 503 and 504 like a lost connection
+(the bullet "A backend that was asleep" in [How it is built](#how-it-is-built) says what it
+does), and `tests/asleep.e2e.mjs` plays those moments by answering 504 from inside the browser.
+Its output before and after the change is in
+[docs/measurements/sleeping-backend-checks.txt](docs/measurements/sleeping-backend-checks.txt).
+
 ## Built with the Agent Toolkit for AWS
 
 The app was built by a coding agent working from the `aws-amplify` skill of the Agent Toolkit for
@@ -278,6 +327,9 @@ for data at all.
 - Accounts are not confirmed by email, and there is no "forgot my password" screen yet.
 - Changes reach the other phones by asking every 4 seconds, so they take from about 1 second to a
   little over 5. The slowest I timed was 5.4 s.
+- The first sign-in, sign-up or refresh after the backend has been idle takes 2 to 5 seconds
+  (see [The first request after a sleep](#the-first-request-after-a-sleep)). The button is greyed
+  out meanwhile, and the app does not say why it is slow.
 - The board believes its people. If someone switches a heater on at the wall and not on the board,
   the gauge is wrong.
 - Arabic is the only right-to-left language. The Arabic text was written by the coding agent and

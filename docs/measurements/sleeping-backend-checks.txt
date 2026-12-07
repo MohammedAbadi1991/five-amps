@@ -1,0 +1,115 @@
+Output of tests/asleep.e2e.mjs, 7 December 2026. Every 504 in these runs was given by the test in
+the browser, not by the backend. A scenario that stops counts as one failure and its remaining
+checks are not run, which is why the first run has 16 lines and the others 18.
+
+===== The live app BEFORE the change (the version that was live until 14:54 Beirut time) =====
+App: https://five-amps.amplify.app
+Run: 0daaf8d1
+Every 504 below is given by this test, not by the backend.
+
+Aya shares a sample home (nothing is faked yet)
+  ok    the home is shared
+Aya reloads, and for 6 seconds every answer from the backend is a 504
+  FAIL  she is still signed in, with her home on the screen  -> {"faked":2,"status":null}
+  FAIL  the board catches up by itself
+  FAIL  this scenario stopped: locator.click: Timeout 30000ms exceeded.
+Chadi signs up; the account is made, but the answer he gets is a 504
+  FAIL  he is signed in all the same, and the join dialog follows  -> {"faked":1}
+  FAIL  with no error on the screen  -> ["The backend did not answer in time (HTTP 504). The request may have been applied: check before resending a write. Request ID: simulated."]
+  FAIL  this scenario stopped: locator.click: Timeout 10000ms exceeded.
+Dana signs up; her request gets a 504 and never reaches the backend
+  FAIL  the app asks again by itself, and she is signed in  -> {"faked":1}
+  FAIL  with no error on the screen  -> ["The backend did not answer in time (HTTP 504). The request may have been applied: check before resending a write. Request ID: simulated."]
+  FAIL  this scenario stopped: locator.click: Timeout 10000ms exceeded.
+Dana signs out and in again; her sign-in gets a 504
+  FAIL  this scenario stopped: locator.click: Timeout 30000ms exceeded.
+Chadi switches the washing machine on, and that request gets a 504
+  FAIL  this scenario stopped: locator.click: Timeout 30000ms exceeded.
+Aya’s board asks for changes, and that request gets a 504
+  FAIL  her board says it is showing a copy  -> {"faked":0,"status":null}
+  FAIL  and is up to date again at the next try
+Aya deletes the home
+  FAIL  this scenario stopped: locator.click: Timeout 30000ms exceeded.
+  ok    no other errors in any browser console
+
+2 passed, 14 failed
+Test users to delete:
+  (test address)
+  (test address)
+  (test address)
+
+===== The preview app AFTER the change =====
+App: https://preview-ukpv--five-amps.amplify.app
+Run: 0a66a547
+Every 504 below is given by this test, not by the backend.
+
+Aya shares a sample home (nothing is faked yet)
+  ok    the home is shared
+Aya reloads, and for 6 seconds every answer from the backend is a 504
+  ok    she is still signed in, with her home on the screen
+  ok    the board catches up by itself
+  ok    and her Home tab lists the home again
+Chadi signs up; the account is made, but the answer he gets is a 504
+  ok    he is signed in all the same, and the join dialog follows
+  ok    with no error on the screen
+  ok    he joins the home
+Dana signs up; her request gets a 504 and never reaches the backend
+  ok    the app asks again by itself, and she is signed in
+  ok    with no error on the screen
+  ok    she joins the home
+Dana signs out and in again; her sign-in gets a 504
+  ok    the app asks again by itself, and she is signed in
+  ok    with no error on the screen
+Chadi switches the washing machine on, and that request gets a 504
+  ok    his tap is kept and sent again: Aya sees it on, with his name
+  ok    and nothing is left waiting on his phone
+Aya’s board asks for changes, and that request gets a 504
+  ok    her board says it is showing a copy
+  ok    and is up to date again at the next try
+Aya deletes the home
+  ok    the home is gone from Chadi’s phone too
+  ok    no other errors in any browser console
+
+18 passed, 0 failed
+Test users to delete:
+  (test address)
+  (test address)
+  (test address)
+
+===== The live app AFTER the change =====
+App: https://five-amps.amplify.app
+Run: 8cdeb4cc
+Every 504 below is given by this test, not by the backend.
+
+Aya shares a sample home (nothing is faked yet)
+  ok    the home is shared
+Aya reloads, and for 6 seconds every answer from the backend is a 504
+  ok    she is still signed in, with her home on the screen
+  ok    the board catches up by itself
+  ok    and her Home tab lists the home again
+Chadi signs up; the account is made, but the answer he gets is a 504
+  ok    he is signed in all the same, and the join dialog follows
+  ok    with no error on the screen
+  ok    he joins the home
+Dana signs up; her request gets a 504 and never reaches the backend
+  ok    the app asks again by itself, and she is signed in
+  ok    with no error on the screen
+  ok    she joins the home
+Dana signs out and in again; her sign-in gets a 504
+  ok    the app asks again by itself, and she is signed in
+  ok    with no error on the screen
+Chadi switches the washing machine on, and that request gets a 504
+  ok    his tap is kept and sent again: Aya sees it on, with his name
+  ok    and nothing is left waiting on his phone
+Aya’s board asks for changes, and that request gets a 504
+  ok    her board says it is showing a copy
+  ok    and is up to date again at the next try
+Aya deletes the home
+  ok    the home is gone from Chadi’s phone too
+  ok    no other errors in any browser console
+
+18 passed, 0 failed
+Test users to delete:
+  (test address)
+  (test address)
+  (test address)

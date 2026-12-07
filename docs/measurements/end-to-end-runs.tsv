@@ -13,3 +13,6 @@ e2e-07-before-fix	https://preview-ukpv--five-amps.amplify.app	41 passed, 1 faile
 e2e-08	https://preview-ukpv--five-amps.amplify.app	42 passed, 0 failed	{"aya_to_bassel_ms":3663,"resend_after_reconnect_ms":834,"label_read_ms":3982}
 e2e-prod-05	https://five-amps.amplify.app	42 passed, 0 failed	{"aya_to_bassel_ms":4141,"resend_after_reconnect_ms":305,"label_read_ms":2943}
 e2e-prod-06	https://five-amps.amplify.app	42 passed, 0 failed	{"aya_to_bassel_ms":3662,"resend_after_reconnect_ms":321,"label_read_ms":3488}
+e2e-09	https://preview-ukpv--five-amps.amplify.app	42 passed, 0 failed	{"aya_to_bassel_ms":4675,"resend_after_reconnect_ms":835,"label_read_ms":2969}
+e2e-10	https://preview-ukpv--five-amps.amplify.app	42 passed, 0 failed	{"aya_to_bassel_ms":4640,"resend_after_reconnect_ms":831,"label_read_ms":3956}
+e2e-prod-07	https://five-amps.amplify.app	42 passed, 0 failed	{"aya_to_bassel_ms":4686,"resend_after_reconnect_ms":311,"label_read_ms":3437}

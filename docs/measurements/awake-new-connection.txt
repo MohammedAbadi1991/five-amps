@@ -1,0 +1,31 @@
+scripts/measure-wake.mjs with no quiet time, 7 December 2026 (times in UTC). Each "run" is a new
+process, so its request 1 has to open a connection, and the backend is awake because the run
+before it ended a second earlier. The two "warm-up" runs went to backends whose last request was
+8 to 10 minutes old (the test users of the timing rounds had just been deleted).
+
+== preview: one warm-up run, then three runs, each a new process (so request 1 opens a new connection to a backend that is awake)
+warm-up  13:31:08Z round 1 request 1 (session): 1963 ms {"status":200,"signed_in":false}
+warm-up  13:31:09Z round 1 request 2 (session): 507 ms {"status":200,"signed_in":false}
+warm-up  13:31:09Z round 1 request 3 (session): 168 ms {"status":200,"signed_in":false}
+run 1    13:31:10Z round 1 request 1 (session): 748 ms {"status":200,"signed_in":false}
+run 1    13:31:10Z round 1 request 2 (session): 758 ms {"status":200,"signed_in":false}
+run 1    13:31:11Z round 1 request 3 (session): 388 ms {"status":200,"signed_in":false}
+run 2    13:31:11Z round 1 request 1 (session): 385 ms {"status":200,"signed_in":false}
+run 2    13:31:12Z round 1 request 2 (session): 257 ms {"status":200,"signed_in":false}
+run 2    13:31:12Z round 1 request 3 (session): 349 ms {"status":200,"signed_in":false}
+run 3    13:31:13Z round 1 request 1 (session): 651 ms {"status":200,"signed_in":false}
+run 3    13:31:13Z round 1 request 2 (session): 577 ms {"status":200,"signed_in":false}
+run 3    13:31:14Z round 1 request 3 (session): 170 ms {"status":200,"signed_in":false}
+== live: one warm-up run, then three runs, each a new process (so request 1 opens a new connection to a backend that is awake)
+warm-up  13:31:15Z round 1 request 1 (session): 1500 ms {"status":200,"signed_in":false}
+warm-up  13:31:16Z round 1 request 2 (session): 623 ms {"status":200,"signed_in":false}
+warm-up  13:31:16Z round 1 request 3 (session): 443 ms {"status":200,"signed_in":false}
+run 1    13:31:17Z round 1 request 1 (session): 623 ms {"status":200,"signed_in":false}
+run 1    13:31:18Z round 1 request 2 (session): 265 ms {"status":200,"signed_in":false}
+run 1    13:31:18Z round 1 request 3 (session): 154 ms {"status":200,"signed_in":false}
+run 2    13:31:19Z round 1 request 1 (session): 654 ms {"status":200,"signed_in":false}
+run 2    13:31:19Z round 1 request 2 (session): 659 ms {"status":200,"signed_in":false}
+run 2    13:31:19Z round 1 request 3 (session): 158 ms {"status":200,"signed_in":false}
+run 3    13:31:20Z round 1 request 1 (session): 711 ms {"status":200,"signed_in":false}
+run 3    13:31:21Z round 1 request 2 (session): 267 ms {"status":200,"signed_in":false}
+run 3    13:31:21Z round 1 request 3 (session): 159 ms {"status":200,"signed_in":false}

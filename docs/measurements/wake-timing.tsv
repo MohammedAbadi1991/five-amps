@@ -1,0 +1,12 @@
+at_utc	backend	request	quiet_minutes_before	first_answer_ms	first_answer_status	next_two_answers_ms
+12:05:3x	preview	signup	about 10	not timed	504	(the script stopped; the next run, a minute later, passed all 51 checks)
+12:09:25	live	signin	10.0	4148	401	737, 739
+12:17:10	preview	signin	10.4	1872	401	695, 571
+12:21:05	live	session	11.6	4650	200	376, 374
+12:28:08	live	session	7.0	1882	200	260, 393
+12:35:11	live	session	7.0	2271	200	597, 179
+12:38:20	preview	signup	12.3	3015	200	947, 941
+13:09:12	preview	signup	15.1	5141	200	992, 1157
+13:09:14	live	signup	12.3	5235	200	1382, 1128
+13:21:19	live	signup	12.0	2786	200	954, 1498
+13:21:20	preview	signup	12.0	5199	200	1027, 1351

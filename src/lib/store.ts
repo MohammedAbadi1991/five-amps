@@ -87,6 +87,11 @@ const POLL_SLOW_MS = 20000
 const FAST_FOR_MS = 90_000
 const STOP_AFTER_MS = 10 * 60_000
 
+// A backend that was asleep may not answer its first request in time. The app asks again
+// after this long, and a little longer each time, instead of showing an error.
+const WAKE_RETRY_MS = 2000
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
+
 let state: State = {
   ready: false,
   configured: backendConfigured,
@@ -218,27 +223,43 @@ export async function init() {
   }
   if (!state.board) set({ board: read<Board>(GUEST_KEY) })
 
+  await startSession()
+}
+
+/** Counts sign-ins and sign-outs, so a late answer to an older question cannot undo one. */
+let sessionChanges = 0
+let sessionTries = 0
+
+/** Asks who is signed in. If the backend cannot be reached, shows the device's copy and asks again. */
+async function startSession() {
+  const asked = sessionChanges
   const { data, error } = await backend().auth.getSession()
+  if (asked !== sessionChanges) return
   const session = data?.session
   if (error && isNetworkError(error)) {
-    // Offline at start: keep the copy on screen. A later refresh picks the session up.
-    const cachedUser = read<User>('fiveamps.user')
-    set({ ready: true, user: cachedUser, online: false })
+    // Offline, or the backend is still waking up: keep the copy on screen and ask again,
+    // a little later each time.
+    if (!state.ready) set({ ready: true, user: read<User>('fiveamps.user') })
+    set({ online: false })
+    sessionTries++
+    setTimeout(() => void startSession(), Math.min(sessionTries * WAKE_RETRY_MS, 30_000))
     return
   }
   if (!session?.user) {
     remove('fiveamps.user')
-    set({ ready: true, user: null, homeId: null, homes: [], board: read<Board>(GUEST_KEY), syncedAt: null })
+    set({ ready: true, user: null, homeId: null, homes: [], board: read<Board>(GUEST_KEY), syncedAt: null, online: true })
     return
   }
   const user: User = { id: session.user.id, name: session.user.name ?? '', email: session.user.email ?? null }
   write('fiveamps.user', user)
-  set({ user })
+  set({ user, online: true })
   await loadHomes()
   set({ ready: true })
   await flushPending()
 }
 
+let homesRetry: ReturnType<typeof setTimeout> | undefined
+let homesTries = 0
 async function loadHomes(preferId?: string) {
   if (!state.user) return
   // Only this person's own memberships: a member may read every member row of a home they are in,
@@ -248,10 +269,19 @@ async function loadHomes(preferId?: string) {
     .select('home_id, homes(id, name)')
     .eq('user_id', state.user.id)
     .order('joined_at')
+  clearTimeout(homesRetry)
   if (error) {
-    if (isNetworkError(error)) set({ online: false })
+    if (isNetworkError(error)) {
+      // Not reached (offline, or the backend is waking up): ask again, so the list of homes
+      // arrives once it answers. The wanted home is kept unless the person chose another meanwhile.
+      set({ online: false })
+      const shown = state.homeId
+      homesTries++
+      homesRetry = setTimeout(() => void loadHomes(state.homeId === shown ? preferId : undefined), Math.min(homesTries * WAKE_RETRY_MS, 30_000))
+    }
     return
   }
+  homesTries = 0
   const homes: HomeRef[] = []
   for (const row of (data ?? []) as { home_id: string; homes: HomeRef | HomeRef[] | null }[]) {
     const h = Array.isArray(row.homes) ? row.homes[0] : row.homes
@@ -750,7 +780,19 @@ export async function loadEvents(days: number): Promise<HomeEvent[] | null> {
 // ---------------------------------------------------------------------------
 
 export async function signUp(name: string, email: string, password: string): Promise<string | null> {
-  const { data, error } = await backend().auth.signUp.email({ email, password, name })
+  let { data, error } = await backend().auth.signUp.email({ email, password, name })
+  if (error && notReached(error)) {
+    // The backend was asleep and did not answer in time. It may have made the account all the
+    // same, so signing in is tried first, and the account is asked for again only if that fails.
+    await wait(WAKE_RETRY_MS)
+    const again = await backend().auth.signIn.email({ email, password })
+    if (!again.error) {
+      await afterSignIn()
+      return null
+    }
+    if (isNetworkError(again.error)) return authMessage(again.error)
+    ;({ data, error } = await backend().auth.signUp.email({ email, password, name }))
+  }
   if (error) return authMessage(error)
   if (!data?.session) return tr('auth.checkEmail')
   await afterSignIn()
@@ -758,14 +800,28 @@ export async function signUp(name: string, email: string, password: string): Pro
 }
 
 export async function signIn(email: string, password: string): Promise<string | null> {
-  const { error } = await backend().auth.signIn.email({ email, password })
+  let { error } = await backend().auth.signIn.email({ email, password })
+  if (error && notReached(error)) {
+    await wait(WAKE_RETRY_MS)
+    ;({ error } = await backend().auth.signIn.email({ email, password }))
+  }
   if (error) return authMessage(error)
   await afterSignIn()
   return null
 }
 
+/** A failure worth one more try: the device is online, but the backend did not answer. */
+function notReached(error: unknown): boolean {
+  return isNetworkError(error) && navigator.onLine !== false
+}
+
 async function afterSignIn() {
-  const { data } = await backend().auth.getSession()
+  sessionChanges++
+  let { data, error } = await backend().auth.getSession()
+  if (error && notReached(error)) {
+    await wait(WAKE_RETRY_MS)
+    ;({ data } = await backend().auth.getSession())
+  }
   const u = data?.session?.user
   if (!u) return
   const user: User = { id: u.id, name: u.name ?? '', email: u.email ?? null }
@@ -791,6 +847,7 @@ function authMessage(error: { code?: string; message?: string; status?: number }
 }
 
 export async function signOut() {
+  sessionChanges++
   await backend().auth.signOut()
   for (const h of state.homes) remove(boardKey(h.id))
   remove(HOME_KEY)
