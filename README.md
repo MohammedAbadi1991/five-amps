@@ -100,13 +100,15 @@ is in [docs/measurements/](docs/measurements/).
 |---|---|---|
 | Unit tests | 66 pass | `npm test` |
 | Backend checks: who can read and change what, the limits | 51 of 51 | `npm run check:backend` against the deployed backend |
-| End to end, two phone-sized browsers | 41 of 41 on the live app | `node tests/e2e.mjs https://five-amps.amplify.app <photo>` |
-| A tap on one phone, seen on the other | 3.6 to 4.7 s in eight runs of the end-to-end script; 2.9 to 4.9 s for the four changes in the demo recording | the other phone asks every 4 s |
-| A tap made offline, sent after the connection returns | 0.3 to 0.8 s in the same eight runs | the end-to-end script |
+| End to end, two phone-sized browsers | 42 of 42 on the live app | `node tests/e2e.mjs https://five-amps.amplify.app <photo>` |
+| A tap on one phone, seen on the other | 3.6 to 4.7 s in fourteen runs of the end-to-end script; 1.3 to 5.4 s for the twelve changes in three recordings of the demo (1.3 to 4.3 s in the one the video uses) | the other phone asks every 4 s |
+| A tap made offline, sent after the connection returns | 0.3 to 0.8 s in the same fourteen runs | the end-to-end script |
 | A rating plate read from a photo | median 2.1 s over 16 photos and 2.8 s over 10 more, slowest 5.6 s; one read right after a deployment took 8.6 s | `scripts/measure-scan.mjs` |
 
-The eight end-to-end runs include the ones made while building: two early runs each had one
-failing check, since fixed. The last run, on the live app, passed all 41.
+The fourteen end-to-end runs include the ones made while building. Three of them had one failing
+check: two early runs, since fixed, and one run made on purpose, to see a new check fail before
+its fix went in (a shared home was listed once per member on the Home tab). The last run, on the
+live app, passed all 42.
 
 ## The label reader
 
@@ -274,13 +276,18 @@ for data at all.
 - The label reader read 3 of 8 rating plates it had not seen before, and got one wrong
   (see [The label reader](#the-label-reader)). It is a helper, and its numbers have to be checked.
 - Accounts are not confirmed by email, and there is no "forgot my password" screen yet.
-- Changes reach the other phones by asking every few seconds, so they take up to about 5 seconds.
+- Changes reach the other phones by asking every 4 seconds, so they take from about 1 second to a
+  little over 5. The slowest I timed was 5.4 s.
 - The board believes its people. If someone switches a heater on at the wall and not on the board,
   the gauge is wrong.
-- Arabic is the only right-to-left language, and the Arabic text has not been reviewed by a
-  professional translator.
+- Arabic is the only right-to-left language. The Arabic text was written by the coding agent and
+  then reviewed once, key by key, by a second agent that had not seen it before (its corrections,
+  mostly gender agreement next to names, are in). No professional translator has checked it, and
+  everyday Lebanese words may differ from the standard Arabic used here.
 - One home code per home, and it does not expire. Anyone who has it can join until the home has
   12 people.
+- "Delete this home" is shown to every member. Only the person who created the home can delete
+  it; anyone else who taps it is told so.
 
 ## Licence
 
