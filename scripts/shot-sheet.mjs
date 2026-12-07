@@ -1,0 +1,31 @@
+// Usage: node scripts/shot-sheet.mjs <url> <outDir> — screenshots of the add-appliance sheet, in English and Arabic.
+import { chromium } from 'playwright-core'
+const [url, outDir] = process.argv.slice(2)
+const browser = await chromium.launch({ channel: 'msedge', headless: true })
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'en-GB' })
+const page = await context.newPage()
+const errors = []
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+await page.goto(url, { waitUntil: 'networkidle' })
+await page.getByRole('button', { name: 'Try a sample home' }).click()
+await page.getByRole('navigation').getByRole('button', { name: 'Appliances' }).click()
+await page.waitForTimeout(300)
+await page.screenshot({ path: outDir + '/sheet-00-appliances.png', fullPage: true })
+await page.getByRole('button', { name: 'Add', exact: true }).click()
+await page.waitForTimeout(600)
+await page.screenshot({ path: outDir + '/sheet-01-add.png' })
+await page.getByRole('button', { name: 'Vacuum cleaner' }).click()
+await page.waitForTimeout(300)
+await page.screenshot({ path: outDir + '/sheet-02-picked.png' })
+await page.getByRole('button', { name: 'Close' }).click()
+await page.getByRole('navigation').getByRole('button', { name: 'Home' }).click()
+await page.getByRole('button', { name: 'العربية' }).click()
+await page.waitForTimeout(300)
+await page.screenshot({ path: outDir + '/sheet-03-home-ar.png', fullPage: true })
+for (const [tab, file] of [['الأجهزة', 'sheet-04-appliances-ar'], ['السجل', 'sheet-05-history-ar'], ['اللوحة', 'sheet-06-board-ar']]) {
+  await page.getByRole('navigation').getByRole('button', { name: tab }).click()
+  await page.waitForTimeout(400)
+  await page.screenshot({ path: `${outDir}/${file}.png`, fullPage: true })
+}
+console.log('errors:', JSON.stringify(errors))
+await browser.close()

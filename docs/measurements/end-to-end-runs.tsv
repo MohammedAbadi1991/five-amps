@@ -1,0 +1,9 @@
+run	app	checks	measured
+e2e-01	https://preview-ukpv--five-amps.amplify.app	37 passed, 1 failed	{"aya_to_bassel_ms":3644,"resend_after_reconnect_ms":832}
+e2e-02	https://preview-ukpv--five-amps.amplify.app	38 passed, 0 failed	{"aya_to_bassel_ms":4187,"resend_after_reconnect_ms":316}
+e2e-03	https://preview-ukpv--five-amps.amplify.app	38 passed, 0 failed	{"aya_to_bassel_ms":4675,"resend_after_reconnect_ms":823}
+e2e-04	https://preview-ukpv--five-amps.amplify.app	41 passed, 0 failed	{"aya_to_bassel_ms":4169,"resend_after_reconnect_ms":822,"label_read_ms":2886}
+e2e-05	https://preview-ukpv--five-amps.amplify.app	41 passed, 0 failed	{"aya_to_bassel_ms":4182,"resend_after_reconnect_ms":826,"label_read_ms":8580}
+e2e-prod-01	https://five-amps.amplify.app	40 passed, 1 failed	{"aya_to_bassel_ms":4177,"resend_after_reconnect_ms":825,"label_read_ms":3012}
+e2e-prod-02	https://five-amps.amplify.app	41 passed, 0 failed	{"aya_to_bassel_ms":4142,"resend_after_reconnect_ms":825,"label_read_ms":4449}
+e2e-prod-final	https://five-amps.amplify.app	41 passed, 0 failed	{"aya_to_bassel_ms":4154,"resend_after_reconnect_ms":322,"label_read_ms":5002}

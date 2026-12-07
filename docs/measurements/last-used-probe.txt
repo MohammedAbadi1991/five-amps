@@ -1,0 +1,8 @@
+10:33:41Z waiting 12 min so the backend is quiet first
+10:45:44Z start: {"last_used":"2026-12-07T12:40:00+02:00","sampled":"2026-12-07T12:45:00+02:00","connections":0}
+10:45:46Z sent: the site’s own /api/health route (compute only, no database) -> HTTP 200
+10:52:49Z after 7 min: {"last_used":"2026-12-07T12:40:00+02:00","sampled":"2026-12-07T12:45:00+02:00","connections":0}  last used did not move
+10:52:52Z sent: the backend’s /health route, no key -> HTTP 200
+10:59:56Z after 7 min: {"last_used":"2026-12-07T12:55:00+02:00","sampled":"2026-12-07T12:55:00+02:00","connections":2}  LAST USED MOVED
+10:59:58Z sent: a Data API read with the publishable key, signed out -> HTTP 401
+11:07:01Z after 7 min: {"last_used":"2026-12-07T13:05:00+02:00","sampled":"2026-12-07T13:05:00+02:00","connections":2}  LAST USED MOVED

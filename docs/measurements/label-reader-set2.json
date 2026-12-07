@@ -1,0 +1,227 @@
+{
+  "app": "https://five-amps.amplify.app",
+  "at": "2026-12-07T11:14:15.149Z",
+  "summary": {
+    "photos": 10,
+    "correct": 5,
+    "missed": 4,
+    "wrong": 1,
+    "errors": 0,
+    "volts_differ": 4,
+    "amps_differ": 3,
+    "median_ms": 2752,
+    "slowest_ms": 5357
+  },
+  "results": [
+    {
+      "n": "01",
+      "status": 200,
+      "ms": 4093,
+      "sent": "1280x960",
+      "kb": 210,
+      "expected_watts": 5333,
+      "expected_amps": 24.7,
+      "expected_volts": 220,
+      "got": {
+        "appliance": null,
+        "watts": 5333,
+        "amps": 125,
+        "volts": 220,
+        "quote": "单相 220V 60Hz / 消耗功率(kW) 16.8(15000Kcal/h) / 消耗功率(W) 5333 / 主要电流(A) 24.7 / 驱动电流(A) 125 / 出物220V 60Hz",
+        "left": 9
+      },
+      "verdict": "correct",
+      "volts_match": true,
+      "amps_match": false
+    },
+    {
+      "n": "02",
+      "status": 200,
+      "ms": 2426,
+      "sent": "1280x1280",
+      "kb": 255,
+      "expected_watts": 2400,
+      "expected_amps": null,
+      "expected_volts": 220,
+      "got": {
+        "appliance": null,
+        "watts": null,
+        "amps": null,
+        "volts": null,
+        "quote": null,
+        "left": 8
+      },
+      "verdict": "missed",
+      "volts_match": false,
+      "amps_match": true
+    },
+    {
+      "n": "03",
+      "status": 200,
+      "ms": 2098,
+      "sent": "1280x720",
+      "kb": 227,
+      "expected_watts": 1250,
+      "expected_amps": null,
+      "expected_volts": 230,
+      "got": {
+        "appliance": "microwave",
+        "watts": 1000,
+        "amps": null,
+        "volts": 230,
+        "quote": "Input: 230V/50Hz: 1000W",
+        "left": 7
+      },
+      "verdict": "WRONG",
+      "volts_match": true,
+      "amps_match": true
+    },
+    {
+      "n": "04",
+      "status": 200,
+      "ms": 2752,
+      "sent": "1280x1280",
+      "kb": 142,
+      "expected_watts": 1800,
+      "expected_amps": null,
+      "expected_volts": 220,
+      "got": {
+        "appliance": null,
+        "watts": null,
+        "amps": null,
+        "volts": null,
+        "quote": null,
+        "left": 6
+      },
+      "verdict": "missed",
+      "volts_match": false,
+      "amps_match": true
+    },
+    {
+      "n": "05",
+      "status": 200,
+      "ms": 4898,
+      "sent": "1280x960",
+      "kb": 279,
+      "expected_watts": 1916,
+      "expected_amps": 8.9,
+      "expected_volts": 220,
+      "got": {
+        "appliance": null,
+        "watts": null,
+        "amps": null,
+        "volts": null,
+        "quote": null,
+        "left": 5
+      },
+      "verdict": "missed",
+      "volts_match": false,
+      "amps_match": false
+    },
+    {
+      "n": "06",
+      "status": 200,
+      "ms": 2881,
+      "sent": "1280x885",
+      "kb": 278,
+      "expected_watts": 850,
+      "expected_amps": 4.1,
+      "expected_volts": 220,
+      "got": {
+        "appliance": null,
+        "watts": null,
+        "amps": null,
+        "volts": null,
+        "quote": null,
+        "left": 4
+      },
+      "verdict": "missed",
+      "volts_match": false,
+      "amps_match": false
+    },
+    {
+      "n": "07",
+      "status": 200,
+      "ms": 2129,
+      "sent": "1280x960",
+      "kb": 209,
+      "expected_watts": 134,
+      "expected_amps": null,
+      "expected_volts": 110,
+      "got": {
+        "appliance": null,
+        "watts": 134,
+        "amps": null,
+        "volts": 110,
+        "quote": "110V/60Hz 111 W 134 W",
+        "left": 3
+      },
+      "verdict": "correct",
+      "volts_match": true,
+      "amps_match": true
+    },
+    {
+      "n": "08",
+      "status": 200,
+      "ms": 2447,
+      "sent": "1280x960",
+      "kb": 278,
+      "expected_watts": 360,
+      "expected_amps": null,
+      "expected_volts": 100,
+      "got": {
+        "appliance": "refrigerator",
+        "watts": 360,
+        "amps": null,
+        "volts": 100,
+        "quote": "100 V / 50/60 Hz / 330/360 W",
+        "left": 2
+      },
+      "verdict": "correct",
+      "volts_match": true,
+      "amps_match": true
+    },
+    {
+      "n": "09",
+      "status": 200,
+      "ms": 5357,
+      "sent": "1176x1568",
+      "kb": 177,
+      "expected_watts": null,
+      "expected_amps": null,
+      "expected_volts": null,
+      "got": {
+        "appliance": null,
+        "watts": null,
+        "amps": null,
+        "volts": null,
+        "quote": null,
+        "left": 1
+      },
+      "verdict": "correct (nothing to read)",
+      "volts_match": null,
+      "amps_match": null
+    },
+    {
+      "n": "10",
+      "status": 200,
+      "ms": 2135,
+      "sent": "1280x960",
+      "kb": 257,
+      "expected_watts": null,
+      "expected_amps": null,
+      "expected_volts": null,
+      "got": {
+        "appliance": null,
+        "watts": null,
+        "amps": null,
+        "volts": null,
+        "quote": null,
+        "left": 0
+      },
+      "verdict": "correct (nothing to read)",
+      "volts_match": null,
+      "amps_match": null
+    }
+  ]
+}

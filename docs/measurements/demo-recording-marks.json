@@ -1,0 +1,103 @@
+{
+  "app": "https://five-amps.amplify.app",
+  "at": "2026-12-07T10:48:46.550Z",
+  "seconds": 86.85,
+  "marks": [
+    {
+      "t": 0,
+      "label": "scene n2"
+    },
+    {
+      "t": 10.686,
+      "label": "  Bassel is in"
+    },
+    {
+      "t": 16.679,
+      "label": "scene n3"
+    },
+    {
+      "t": 18.635,
+      "label": "  Aya switched the washing machine on"
+    },
+    {
+      "t": 23.002,
+      "label": "  Bassel’s phone shows it"
+    },
+    {
+      "t": 24.394,
+      "label": "scene n4"
+    },
+    {
+      "t": 27.24,
+      "label": "  the board says it does not fit"
+    },
+    {
+      "t": 37.919,
+      "label": "scene n5"
+    },
+    {
+      "t": 39.066,
+      "label": "  Aya tapped State power"
+    },
+    {
+      "t": 42.897,
+      "label": "  Bassel’s limit is 15 A"
+    },
+    {
+      "t": 45.725,
+      "label": "  Bassel switched the air conditioner on"
+    },
+    {
+      "t": 48.583,
+      "label": "  Aya’s phone shows it"
+    },
+    {
+      "t": 49.794,
+      "label": "  n5 ran 0.58 s past its narration and tail"
+    },
+    {
+      "t": 49.794,
+      "label": "scene n6"
+    },
+    {
+      "t": 52.672,
+      "label": "  photo given to the app"
+    },
+    {
+      "t": 55.06,
+      "label": "  label read"
+    },
+    {
+      "t": 67.088,
+      "label": "scene n7"
+    },
+    {
+      "t": 67.897,
+      "label": "  Bassel’s connection is cut"
+    },
+    {
+      "t": 70.538,
+      "label": "  the tap waits"
+    },
+    {
+      "t": 73.696,
+      "label": "  the connection is back"
+    },
+    {
+      "t": 74.008,
+      "label": "  the tap is sent"
+    },
+    {
+      "t": 78.87,
+      "label": "  Aya’s phone shows it off"
+    },
+    {
+      "t": 79.981,
+      "label": "  n7 ran 2.11 s past its narration and tail"
+    },
+    {
+      "t": 79.997,
+      "label": "scene n8"
+    }
+  ]
+}

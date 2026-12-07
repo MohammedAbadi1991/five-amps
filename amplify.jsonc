@@ -1,0 +1,30 @@
+{
+  "name": "five-amps",
+  "env": {
+    "production": {
+      "backend": {
+        // Production trusts only the origins Amplify hosts for it.
+        "auth": {
+          "appName": "Five Amps",
+          "emailAndPassword": { "enabled": true, "minPasswordLength": 8 }
+        }
+      }
+    },
+    "preview": {}
+  },
+  // The adapter runs "npm run build" (the static site, into dist/), then packages
+  // server/index.mjs for the /api routes. Everything else is served from dist/.
+  "deploy": {
+    "install": "npm ci",
+    "build": "npx @aws-amplifygen3/adapter-nodejs build --entrypoint server/index.mjs --route /api --static-dir dist",
+    "output_directory": ".amplify"
+  },
+  "backend": {
+    "auth": {
+      "appName": "Five Amps",
+      "emailAndPassword": { "enabled": true, "minPasswordLength": 8 },
+      // Preview only: a dev server started by hand on this port may call the preview backend.
+      "trustedOrigins": ["http://localhost:5173"]
+    }
+  }
+}

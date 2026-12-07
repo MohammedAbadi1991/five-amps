@@ -1,0 +1,15 @@
+# Raw output of the measurements
+
+Everything was run on 7 December 2026 against the deployed app. Test accounts made by the scripts
+used `@example.com` addresses and were deleted afterwards.
+
+| File | What it is | Made by |
+|---|---|---|
+| [end-to-end-runs.tsv](end-to-end-runs.tsv) | Every run of the end-to-end script, on the preview and the live app: checks passed, the time from a tap on one phone to the other phone showing it, the time from "connection back" to the offline tap being sent, and the label read time. | `tests/e2e.mjs` |
+| [label-reader-set1.json](label-reader-set1.json) | The label reader on the 16 photos used while writing its instructions. | `scripts/measure-scan.mjs` |
+| [label-reader-set2.json](label-reader-set2.json) | The label reader on 10 photos it had never been run on, run once. | `scripts/measure-scan.mjs` |
+| [label-reader-set2-misses.txt](label-reader-set2-misses.txt) | A second look, after that run, at the four photos of set 2 that came back empty: the model's raw answer and what the server's checks did with it. | `scripts/try-label.mjs` |
+| [last-used-probe.txt](last-used-probe.txt) | Which kind of request moves a quiet backend's "last used" time. | `scripts/probe-last-used.mjs` |
+| [demo-recording-marks.json](demo-recording-marks.json) | The times, in seconds from the start of the recording, of each tap and each result in the demo video's live recording. The video's on-screen figures (4.4 s, 3.8 s, 2.4 s, 0.3 s) are differences between these marks. | the recording script of the video (not in this repository) |
+
+The photos behind the two label-reader files are listed in [../label-photos.md](../label-photos.md).

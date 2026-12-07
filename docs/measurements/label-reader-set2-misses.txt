@@ -1,0 +1,20 @@
+Photos 02, 04, 05 and 06 of set 2, sent straight to the model with scripts/try-label.mjs after the
+measured run, to see why the app had returned no number. "model" is the raw answer, "checked" is
+what the server's checks would pass on. 7 December 2026.
+
+set 2, photo 02
+  model  : ```json { "is_label": false, "printed": null, "appliance": null, "watts": null, "amps": null, "volts": null } ```
+  checked: {"appliance":null,"watts":null,"amps":null,"volts":null,"quote":null}
+  tokens : 707 in / 48 out, 3608 ms
+set 2, photo 04
+  model  : ```json { "is_label": true, "printed": "220-240V- 50-60Hz 1,8W", "appliance": null, "watts": 1800, "amps": null, "volts": 220 } ```
+  checked: {"appliance":null,"watts":null,"amps":null,"volts":null,"quote":null}
+  tokens : 707 in / 66 out, 1467 ms
+set 2, photo 05
+  model  : ```json { "is_label": true, "printed": "重 源:1\u03a9220V60Hz 余 氣 能 力: 7.3 kW 定 定 電 流: 8.9 A 定 定 入 力: 1916 W", "appliance": null, "watts": 1916, "amps": 8.9, "volts": 220 } ```
+  checked: {"appliance":null,"watts":1916,"amps":8.9,"volts":220,"quote":"重 源:1Ω220V60Hz 余 氣 能 力: 7.3 kW 定 定 電 流: 8.9 A 定 定 入 力: 1916 W"}
+  tokens : 707 in / 105 out, 2307 ms
+set 2, photo 06
+  model  : ```json { "is_label": true, "printed": "220V~ 50Hz 1A \u5165\u52a8\u6027 2500W \u8d77\u52a8\u6027 850W 4.5\u00a0A", "appliance": null, "watts": 2500, "amps": 4.5, "volts": 220 } ```
+  checked: {"appliance":null,"watts":null,"amps":null,"volts":null,"quote":null}
+  tokens : 707 in / 102 out, 2157 ms

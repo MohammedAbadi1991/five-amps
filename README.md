@@ -1,0 +1,288 @@
+# Five Amps
+
+A shared board for a home whose electricity has a hard limit.
+
+In Lebanon, many homes buy generator power by the ampere. A 5-ampere subscription is about
+1,150 watts for the whole home. A washing machine and an air conditioner together are more than
+that, and when someone switches on one appliance too many, the breaker trips and the home goes dark.
+
+Five Amps puts one gauge on every phone in the home: what is on, how many amps are left, and whether
+the next appliance fits. It answers before anyone flips the switch.
+
+**Live app: https://five-amps.amplify.app** ("Try a sample home" needs no account.)
+
+<p>
+  <img src="docs/img/board.png" width="230" alt="The board: a gauge at 3.1 of 5.0 amps, with the appliances under it">
+  <img src="docs/img/does-not-fit.png" width="230" alt="The air conditioner does not fit now, and the board offers to switch the washing machine off">
+  <img src="docs/img/label.png" width="230" alt="An appliance's watts and volts read from a photo of its rating plate">
+  <img src="docs/img/arabic.png" width="230" alt="The board in Arabic, right to left">
+</p>
+
+Built for the AWS Builder Center competition "Amplify Your Ideas", category `#daily-life-enhancement`.
+
+## What it does
+
+- **One limit, one gauge.** The home has a limit in amps (5 A, 10 A, a 3 kW contract, any number).
+  The gauge shows the load against it.
+- **"Does it fit?" before the switch.** Every appliance tile says `fits` or `would go 2.5 A over`.
+  A tap on one that does not fit says so, and offers what to switch off to make room.
+- **Shared by the family.** One person shares the board and passes on a code or a link. Each person
+  has their own name on it: `ON · Aya · 60 min left`.
+- **More than one power source.** Generator at 5 A, state power at 15 A: one tap says which one
+  feeds the home now, and every tile is worked out again.
+- **Timers.** "On for 60 minutes" frees those amps on the board when the time is up. (The board
+  cannot switch the appliance itself off.)
+- **Works offline.** The app opens with no connection and shows its last copy. A tap made offline
+  waits on the phone and is sent when the connection returns.
+- **Reads a rating plate from a photo**, checked on the server before a number reaches the form
+  (see [The label reader](#the-label-reader)).
+- **English and Arabic**, with a right-to-left layout.
+- **History** of the last 7 days: what happened, the hours on each power source, and how often
+  the board said "wait".
+
+## What it is not
+
+Five Amps is a board, not a meter. It knows what the people in the home tell it. It does not
+measure the current and it cannot switch anything on or off. The watts are the ones on each
+appliance's label (or a typical value from [docs/appliance-watts.md](docs/appliance-watts.md) until
+you correct it), and a motor draws more for a moment when it starts. Read "fits" as "should fit".
+
+The limits the setup screen offers, and where each one comes from, are in
+[docs/limits.md](docs/limits.md).
+
+## How it is built
+
+```
+Phone browser (React 19, Vite, installable PWA)
+   │  static files, service worker
+   │
+   ├── AWS Amplify hosting ──────────── the site, and one server route: POST /api/scan
+   │                                        │
+   │                                        └── Amazon Bedrock, Nova 2 Lite (reads the photo)
+   │
+   └── AWS Amplify backend
+         ├── sign-in (email and password)
+         ├── Data API (/rest)  ← the browser calls it directly, as the signed-in person
+         └── Postgres: row-level security on every table, changes through checked functions
+```
+
+This is the new AWS Amplify (`amplify.jsonc`, `aws amplifygen3`), on its free Basic plan.
+
+- **No server of its own for data.** The browser talks to the Amplify Data API with the person's
+  own token. What a person may read or change is decided in the database: row-level security on
+  every table, and functions that check membership themselves for every change that has a rule
+  behind it (creating a home, joining with a code, switching an appliance on or off, changing the
+  power source, counting a label photo). See [migrations/](migrations/).
+- **Limits in the database**, not in the browser: 5 homes per person, 12 people per home,
+  60 appliances and 6 power sources per home, 10 label photos per person and 300 for the whole app
+  in any 24 hours.
+- **One server route**, `server/index.mjs`, packaged by `@aws-amplifygen3/adapter-nodejs`. It
+  checks the person's token and the photo limits through the backend, sends the photo to Bedrock
+  and checks the answer. It holds no keys: the Bedrock model is an Amplify integration, so the
+  route gets its permission and its `BEDROCK_MODEL_ID` from Amplify.
+- **Keeping the board fresh without keeping the database awake.** There is no push channel. A
+  phone asks for changes every 4 seconds while the board is in use, every 20 seconds after
+  90 quiet seconds, and stops after 10 quiet minutes until the next tap (`src/lib/store.ts`).
+  The Amplify backend goes to sleep after 5 minutes without requests and its compute is not
+  metered while it sleeps, so a board nobody is looking at costs nothing from the plan's allowance.
+- **Offline.** A service worker caches the app. Taps made offline go into an outbox in the
+  browser and are replayed in order.
+- **A guest board** lives only in the browser's storage until its owner shares it.
+- A Content-Security-Policy on the page; no third-party scripts, fonts or analytics.
+
+## Measured
+
+Everything here was run against the deployed app on 7 December 2026. The scripts are in this
+repository, each one prints the test accounts it made so they can be deleted, and the raw output
+is in [docs/measurements/](docs/measurements/).
+
+| What | Result | How |
+|---|---|---|
+| Unit tests | 66 pass | `npm test` |
+| Backend checks: who can read and change what, the limits | 51 of 51 | `npm run check:backend` against the deployed backend |
+| End to end, two phone-sized browsers | 41 of 41 on the live app | `node tests/e2e.mjs https://five-amps.amplify.app <photo>` |
+| A tap on one phone, seen on the other | 3.6 to 4.7 s in eight runs of the end-to-end script; 2.9 to 4.9 s for the four changes in the demo recording | the other phone asks every 4 s |
+| A tap made offline, sent after the connection returns | 0.3 to 0.8 s in the same eight runs | the end-to-end script |
+| A rating plate read from a photo | median 2.1 s over 16 photos and 2.8 s over 10 more, slowest 5.6 s; one read right after a deployment took 8.6 s | `scripts/measure-scan.mjs` |
+
+The eight end-to-end runs include the ones made while building: two early runs each had one
+failing check, since fixed. The last run, on the live app, passed all 41.
+
+## The label reader
+
+A wrong number here is worse than no number: if the board believes a 3 kW heater draws 370 W, it
+will say "fits" when it does not. So the route is built to say "enter it by hand" instead of
+guessing.
+
+1. The model (Amazon Nova 2 Lite) must first **copy the part of the plate** that states the
+   voltage, power and current, character for character, and only then give the numbers.
+2. The server keeps the watts or the amps **only if that number is in the copied text** (a value in
+   kW is accepted only if the text says kW).
+3. If watts, volts and amps are all there and the watts are more than volts × amps (with 15% room),
+   both are dropped: they cannot both be true.
+4. The form warns when the result is more than 32 A, which no household socket supplies.
+5. The person sees what was read and the copied text, and saves it themselves. The photo is not kept.
+
+### How well it reads
+
+`scripts/measure-scan.mjs` sends each photo to the deployed route exactly as the app would (same
+resizing, same JPEG quality) and compares the answer with the values printed on the plate. The
+expected values were written down before each run. The photos are openly licensed pictures from
+Wikimedia Commons; they are not in this repository, and their sources are listed in
+[docs/label-photos.md](docs/label-photos.md).
+
+| Photos | Plates read correctly | Asked to type it | Wrong number | Photos that are not plates |
+|---|---|---|---|---|
+| Set 1: 16 photos I looked at while writing the instructions | 13 of 14 | 1 | 0 | 2 of 2 gave nothing |
+| Set 2: 10 photos the reader had never been run on, run once | 3 of 8 | 4 | 1 | 2 of 2 gave nothing |
+
+Set 2 is the honest number. On plates it has not seen, the reader gets the watts for fewer than
+half, says "enter it by hand" for half, and was wrong once: a microwave with a grill prints two
+input powers, 1250 W and 1000 W, and it returned the smaller one. After the run I sent the four
+photos it had declined straight to the model, to see why. For two of them the model's answer was
+wrong (a cooling capacity taken for the input power, and "1,8W" copied from a plate that says
+1.8 kW), and the server's checks are what turned it into "enter it by hand". For one the model
+saw no rating plate, and one it read correctly that second time. Nothing was tuned after set 2.
+The details, photo by photo, are in [docs/label-photos.md](docs/label-photos.md).
+
+So the label reader saves typing when it works and must be checked every time. That is why the
+form shows the copied text next to the numbers, and why every number can be typed by hand.
+
+What the numbers do not show:
+
+- The checks cannot catch a number that is on the plate but is the wrong one (the grill and not
+  the microwave), or a "copy" that the model shortened.
+- The appliance name the model suggests is sometimes wrong (a rice cooker was called a microwave).
+  The name is only a suggestion in the form.
+- On plates in Chinese, the copied text can come back garbled even when the numbers are right.
+- The model's answers are not identical from run to run, even at temperature 0. One photo of
+  set 2 came back empty through the app and correct in a second call.
+- 26 photos is a small set.
+
+## What it costs to run
+
+- **AWS Amplify, Basic plan: $0.** Hosting, the Postgres database, sign-in and the Data API are all
+  inside it. The plan gives each backend 100 BCU-hours of database compute a month and does not
+  bill for more: a backend that used them up would be paused until the next month.
+- **Amazon Bedrock: about $0.0004 per label photo**, billed to the account outside the Amplify
+  plan. One photo is 707 input tokens and about 61 output tokens at the us-east-1 list price for
+  Nova 2 Lite ($0.00033 and $0.00275 per 1,000 tokens). The database caps the app at 300 photos in
+  any 24 hours, so the most it can cost is about 12 cents a day. Everything else in the app works
+  without it.
+
+## Run your own
+
+You need Node 22.12 or later, and an AWS CLI that has the `amplifygen3` commands (I used 2.43.3).
+
+```bash
+npm ci
+aws amplifygen3 deploy --env preview        # creates the app, its backend and the database tables
+```
+
+The label reader needs a Bedrock model connected to the app, once:
+
+```bash
+aws amplifygen3 integration connect bedrock --name label_reader --app five-amps \
+  --arn arn:aws:bedrock:us-east-1:<account>:inference-profile/us.amazon.nova-2-lite-v1:0 \
+  --env preview --env production
+aws amplifygen3 deploy --env preview
+```
+
+Without it the app works, and "Read the label from a photo" answers "The label could not be read.
+Enter the numbers by hand."
+
+Local development against the preview backend:
+
+```bash
+# Copy .env.example to .env.local and fill in the preview branch's two values:
+#   aws amplifygen3 branch get --name source-upload --env preview       # the backend URL
+#   aws amplifygen3 backend publishable-key list --env preview          # the key's id
+#   aws amplifygen3 backend publishable-key get --id <id> --env preview # its value
+npm run dev          # the app, on http://localhost:5173
+npm run dev:api      # the /api/scan route, if you want the label reader locally
+```
+
+Checks:
+
+```bash
+npm test                       # unit tests
+npm run lint && npx tsc -b     # lint and types
+npm run check:backend          # 51 checks against the backend in .env.local
+node tests/e2e.mjs <app url> [rating-plate photo] [folder for screenshots]
+```
+
+The backend check and the end-to-end script sign up test accounts with `@example.com` addresses and
+print them at the end. Delete them with
+`aws amplifygen3 backend user delete --env <env> --email <email> --yes`.
+
+Two notes from building it on Windows:
+
+- `aws amplifygen3 db lint` reports one warning, on purpose: the `scan_log` table has row-level
+  security on and no policy, because only the `consume_scan()` function may touch it.
+- The `db` commands for a deployed backend run `psql` in a container. With no Docker on the
+  machine, I unpacked the PostgreSQL 17 Windows binaries, passed `psql` with `--psql <path>`, and
+  had to point `SSL_CERT_FILE` at a CA bundle before it would connect.
+
+## Keeping it awake
+
+On the Basic plan, a backend that nobody has used for 7 days is paused: it keeps its data and
+serves nothing until someone runs `aws amplifygen3 backend resume`.
+
+`scripts/probe-last-used.mjs` sends one request at a time to a quiet backend and reads the
+backend's "last used" time before and after:
+
+| Request | "Last used" |
+|---|---|
+| The site's own `/api/health` route (no database) | did not move |
+| The backend's `/health` route, no key | moved |
+| A Data API read that is refused (signed out, HTTP 401) | moved, but the connections opened by the request before it were still open, so this row proves nothing by itself |
+
+The log is [docs/measurements/last-used-probe.txt](docs/measurements/last-used-probe.txt).
+
+So [.github/workflows/keep-awake.yml](.github/workflows/keep-awake.yml) calls the backend's
+`/health` route once a day. It uses no secrets. Two honest limits: I measured that this request
+moves "last used", not that it prevents a pause seven days later; and GitHub turns scheduled
+workflows off after 60 days without activity in a repository. If the app ever answers "The server
+could not be reached", the fix is `aws amplifygen3 backend resume --env production`.
+
+## Built with the Agent Toolkit for AWS
+
+The app was built by a coding agent working from the `aws-amplify` skill of the Agent Toolkit for
+AWS. The skill reached the agent in two steps, both on 7 December 2026:
+
+1. At the start of the build its files were fetched with the toolkit's own command,
+   `aws agent-toolkit get-skill-file`, into the project's skills folder, and the agent read them
+   from there for every Amplify step.
+2. Later the same day the toolkit's install command was run. As run (the home folder is shortened
+   to `~` and the JSON is put on one line):
+
+```
+$ aws agent-toolkit add-skill --skill-name aws-amplify --agent claude-code
+  Installed aws-amplify (v3) to Claude Code — ~/.claude/skills.
+
+$ aws agent-toolkit list-installed-skills
+{ "skills": [ { "agent": "Claude Code", "name": "aws-amplify", "path": "~/.claude/skills/aws-amplify/SKILL.md" } ] }
+```
+
+The full output and the times are in [docs/agent-toolkit-proof.md](docs/agent-toolkit-proof.md).
+Two things from the skill's notes shaped the design: the 7-day pause above, and the `/rest` Data
+API that let the browser talk to Postgres directly under row-level security, with no server code
+for data at all.
+
+## Known gaps
+
+- The label reader read 3 of 8 rating plates it had not seen before, and got one wrong
+  (see [The label reader](#the-label-reader)). It is a helper, and its numbers have to be checked.
+- Accounts are not confirmed by email, and there is no "forgot my password" screen yet.
+- Changes reach the other phones by asking every few seconds, so they take up to about 5 seconds.
+- The board believes its people. If someone switches a heater on at the wall and not on the board,
+  the gauge is wrong.
+- Arabic is the only right-to-left language, and the Arabic text has not been reviewed by a
+  professional translator.
+- One home code per home, and it does not expire. Anyone who has it can join until the home has
+  12 people.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). Fonts: IBM Plex Sans, IBM Plex Sans Arabic, IBM Plex Mono and Barlow
+Condensed (SIL Open Font License), bundled through Fontsource. Icons: Lucide (ISC).
