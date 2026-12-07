@@ -49,6 +49,13 @@ $ aws agent-toolkit check-skill-updates
 }
 ```
 
+## The same list, as a picture of the console
+
+Taken on 2026-12-07 at about 16:50 UTC, on the same machine. The `--query` keeps the agent and the
+name and leaves the path out, so the picture does not show the home folder.
+
+![A console window: "aws agent-toolkit list-installed-skills" lists the skill aws-amplify for the agent Claude Code](img/skill-proof-terminal.png)
+
 ## The skill's files (`aws agent-toolkit get-skill-metadata --skill-name aws-amplify`)
 
 Version v3, 99 files:
