@@ -85,8 +85,11 @@ This is the new AWS Amplify (`amplify.jsonc`, `aws amplifygen3`), on its free Ba
 - **Keeping the board fresh without keeping the database awake.** There is no push channel. A
   phone asks for changes every 4 seconds while the board is in use, every 20 seconds after
   90 quiet seconds, and stops after 10 quiet minutes until the next tap (`src/lib/store.ts`).
-  The Amplify backend goes to sleep after 5 minutes without requests and its compute is not
-  metered while it sleeps, so a board nobody is looking at costs nothing from the plan's allowance.
+  The Amplify documentation says that a backend goes idle after 5 quiet minutes and is not
+  metered while it is idle. Measured on a copy of the app: a shared board that nobody touched was
+  metered 0.20 BCU-hours and then nothing more, and a client that kept asking every 4 seconds was
+  metered 0.125 BCU-hours in each full quarter of an hour
+  (see [What an open board takes from the allowance](#what-an-open-board-takes-from-the-allowance)).
 - **Offline.** A service worker caches the app. Taps made offline go into an outbox in the
   browser and are replayed in order.
 - **A backend that was asleep.** The first request after a sleep takes seconds, and once the
@@ -111,10 +114,11 @@ is in [docs/measurements/](docs/measurements/).
 | Backend checks: who can read and change what, the limits | 51 of 51 | `npm run check:backend` against the deployed backend |
 | End to end, two phone-sized browsers | 42 of 42 on the live app | `node tests/e2e.mjs https://five-amps.amplify.app <photo>` |
 | Three phone-sized browsers while the backend "does not answer in time": a sign-up, a sign-in, a tap, a refresh and a reload each get an HTTP 504 | 18 of 18 on the live app. The 504 is given by the test in the browser, not by the backend. The same script on the version before the fix: 2 passed, 14 failed (some of the 14 follow from the first ones: a person who could not sign up cannot do the later steps) | `node tests/asleep.e2e.mjs https://five-amps.amplify.app` |
-| The first answer of a backend that was left alone for 7 to 15 minutes | 1.9 to 5.2 s in ten tries, against 0.2 to 1.5 s for the two answers right after it. One more first request, not timed, got an HTTP 504 and no answer | `scripts/measure-wake.mjs`, see [The first request after a sleep](#the-first-request-after-a-sleep) |
+| The first answer of a backend that was left alone for 7 to 15 minutes | 1.9 to 5.2 s in ten tries, against 0.2 to 1.5 s for the two answers right after it; 4.8 s in one try after 2 hours 18 minutes. One more first request, not timed, got an HTTP 504 and no answer | `scripts/measure-wake.mjs`, see [The first request after a sleep](#the-first-request-after-a-sleep) |
 | A tap on one phone, seen on the other | 3.6 to 4.7 s in seventeen runs of the end-to-end script; 1.3 to 5.4 s for the twelve changes in three recordings of the demo (1.3 to 4.3 s in the one the video uses) | the other phone asks every 4 s |
 | A tap made offline, sent after the connection returns | 0.3 to 0.8 s in the same seventeen runs | the end-to-end script |
 | A rating plate read from a photo | median 2.1 s over 16 photos and 2.8 s over 10 more, slowest 5.6 s; one read right after a deployment took 8.6 s | `scripts/measure-scan.mjs` |
+| What an open board takes from the plan's 100 BCU-hours, on a copy of the app that nothing else used | A shared board that nobody touches: 43 requests in its first 10 minutes, then none, 0.20 BCU-hours in all. A client that asks every 4 seconds for 30 minutes: 420 requests, 0.38 BCU-hours | `scripts/measure-bcu.mjs`, see [What an open board takes from the allowance](#what-an-open-board-takes-from-the-allowance) |
 
 The seventeen end-to-end runs include the ones made while building. Three of them had one failing
 check: two early runs, since fixed, and one run made on purpose, to see a new check fail before
@@ -182,6 +186,42 @@ What the numbers do not show:
   Nova 2 Lite ($0.00033 and $0.00275 per 1,000 tokens). The database caps the app at 300 photos in
   any 24 hours, so the most it can cost is about 12 cents a day. Everything else in the app works
   without it.
+
+### What an open board takes from the allowance
+
+`scripts/measure-bcu.mjs` ran for three and a half hours on 7 December 2026 against a second copy
+of the app that nothing else was using (the copy is deleted now). Every 5 minutes it read the
+backend's usage as `aws amplifygen3 branch get` reports it.
+
+| Phase | Requests | BCU-hours metered |
+|---|---|---|
+| Before the run: deploying the copy, creating its tables and a one-minute dry run of the script | not counted | 0.15 |
+| 30 minutes: the real app open on a shared board that nobody touches | 43, all in the first 10 minutes | 0.20 |
+| 30 minutes: nothing | 0 | 0 |
+| 30 minutes: a client that asks for the board every 4 seconds and never slows down | 420 | 0.38 |
+
+The figure moves in quarter-hour steps, so each step is counted for the phase whose use it
+covers: a step at the edge of a phase belongs to the phase that was sending requests. The one
+step that fell wholly inside the 30 quiet minutes was 0.
+
+The untouched board slowed down, stopped asking after 10 minutes and showed "paused · tap to
+update". The client that never slows down was metered 0.125 BCU-hours in each of its two full
+quarters of an hour. At that rate the month's 100 BCU-hours last 200 hours: one phone left open
+on such a board would use them up in a little over 8 days.
+
+What the run showed about the meter itself:
+
+- **The figure runs late.** Use showed up in it 75 to 90 minutes after it happened, in steps a
+  quarter of an hour apart. It does not move while you watch.
+- **A backend stays up longer than its last request.** The documentation says it goes idle after
+  5 quiet minutes. In this run the backend's connection count reached zero 10 to 15 minutes after
+  the last request, both times, and 30 minutes of asking was metered as 0.38 BCU-hours, where
+  30 minutes at the rate of the full quarters would be 0.25.
+- **Setting up is metered too**: deploying the copy and the dry run came to 0.15 BCU-hours
+  before the run began.
+
+This is one run on one day, with one phone. The samples are in
+[docs/measurements/usage-meter.csv](docs/measurements/usage-meter.csv).
 
 ## Run your own
 
@@ -263,20 +303,23 @@ could not be reached", the fix is `aws amplifygen3 backend resume --env producti
 
 A backend that goes idle after 5 quiet minutes is what makes an unused board free. The first
 person who comes back pays for it with a wait. `scripts/measure-wake.mjs` leaves a backend alone,
-then sends the same request three times and times each answer. Ten tries on 7 December 2026, on
-the preview and the live backend:
+then sends the same request three times and times each answer. Eleven tries on 7 December 2026:
+ten on the preview and the live backend, and one on the copy of the app that the usage run had
+used, after that run was over:
 
 | First request after the quiet time | Quiet minutes before | First answer | The two answers after it |
 |---|---|---|---|
 | "Is anybody signed in here?", 3 tries | 7.0, 7.0, 11.6 | 1.9 s, 2.3 s, 4.7 s | 0.2 to 0.6 s |
 | A sign-in that is refused, 2 tries | 10.0, 10.4 | 4.1 s, 1.9 s | 0.6 to 0.7 s |
 | A sign-up with a new address, 5 tries | 12.0 to 15.1 | 2.8 s, 3.0 s, 5.1 s, 5.2 s, 5.2 s | 0.9 to 1.5 s |
+| "Is anybody signed in here?" on the copy, 1 try | 138 (2 hours 18 minutes) | 4.8 s | 0.6 s, 0.2 s |
 
 "Quiet" means that none of my scripts had sent that backend a request for that long. I did not
 read the backend's state before each try, so I cannot say that it was asleep every time, only
-that the first answer was always the slow one. A part of that is the new connection, which the
-next two requests reuse: the first request of a new process to a backend that was awake took
-0.4 to 0.75 s in six tries. Every try is in
+that the first answer was always the slow one, and that the one try after more than two hours
+fell inside the range of the tries after twelve to fifteen minutes. A part of every first answer
+is the new connection, which the next two requests reuse: the first request of a new process to
+a backend that was awake took 0.4 to 0.75 s in six tries. Every try is in
 [docs/measurements/wake-timing.tsv](docs/measurements/wake-timing.tsv) and
 [awake-new-connection.txt](docs/measurements/awake-new-connection.txt).
 
@@ -284,7 +327,7 @@ One first request was not answered at all. Before these timings, the first sign-
 `npm run check:backend`, sent to the preview backend about 10 minutes after its last request,
 came back as HTTP 504 with this error: "The backend did not answer in time (HTTP 504). The request
 may have been applied: check before resending a write." A minute later the same script passed all
-51 checks. I saw it once and could not make it happen again in the ten timed tries, so I cannot
+51 checks. I saw it once and could not make it happen again in the eleven timed tries, so I cannot
 say how often it happens.
 
 That one 504 showed two faults in the app as it was then. The sign-up form printed that error

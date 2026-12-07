@@ -12,7 +12,8 @@
 //             (it checks every 4 s for 90 s, then every 20 s, and stops after 10 minutes)
 //   quiet-2   nothing
 //   naive     a client asks for the board every 4 seconds, as a board that never slows down would
-//   tail      nothing, 3 phases long, because the meter runs about an hour behind
+//   tail      nothing, 3 phases long, because the meter runs behind (75 to 90 minutes when I ran
+//             it, so keep reading the figure for a while after the script ends)
 // Every 5 minutes it writes one line to the CSV with the branch's usage as
 // "aws amplifygen3 branch get" reports it, and the requests counted in that phase.
 //

@@ -10,3 +10,4 @@ at_utc	backend	request	quiet_minutes_before	first_answer_ms	first_answer_status	
 13:09:14	live	signup	12.3	5235	200	1382, 1128
 13:21:19	live	signup	12.0	2786	200	954, 1498
 13:21:20	preview	signup	12.0	5199	200	1027, 1351
+14:16:29	copy	session	137.8	4816	200	567, 166
