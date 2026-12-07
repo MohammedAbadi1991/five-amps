@@ -240,7 +240,14 @@ export async function init() {
 }
 
 async function loadHomes(preferId?: string) {
-  const { data, error } = await backend().from('home_members').select('home_id, homes(id, name)').order('joined_at')
+  if (!state.user) return
+  // Only this person's own memberships: a member may read every member row of a home they are in,
+  // so without the filter a home would be listed once per person in it.
+  const { data, error } = await backend()
+    .from('home_members')
+    .select('home_id, homes(id, name)')
+    .eq('user_id', state.user.id)
+    .order('joined_at')
   if (error) {
     if (isNetworkError(error)) set({ online: false })
     return
@@ -248,7 +255,7 @@ async function loadHomes(preferId?: string) {
   const homes: HomeRef[] = []
   for (const row of (data ?? []) as { home_id: string; homes: HomeRef | HomeRef[] | null }[]) {
     const h = Array.isArray(row.homes) ? row.homes[0] : row.homes
-    if (h) homes.push({ id: h.id, name: h.name })
+    if (h && !homes.some((x) => x.id === h.id)) homes.push({ id: h.id, name: h.name })
   }
   const wanted = preferId ?? state.homeId ?? read<string>(HOME_KEY)
   const homeId = homes.find((h) => h.id === wanted)?.id ?? homes[0]?.id ?? null

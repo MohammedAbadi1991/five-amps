@@ -179,6 +179,9 @@ try {
 
   console.log('Bassel reads the board in Arabic')
   await tab(B.page, 'Home')
+  await appears(B.page.getByRole('heading', { name: 'Boards' }))
+  const listed = await B.page.locator('li.row', { has: B.page.getByText('shared home', { exact: true }) }).count()
+  check('his Home tab lists the shared home once', listed === 1, `${listed} rows`)
   await B.page.getByRole('button', { name: 'العربية' }).click()
   check('the page turns right-to-left', (await B.page.evaluate(() => document.documentElement.dir)) === 'rtl')
   check('the tabs are in Arabic', await appears(B.page.getByRole('navigation').getByRole('button', { name: 'اللوحة' })))
