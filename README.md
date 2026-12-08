@@ -13,6 +13,8 @@ the next appliance fits. It answers before anyone flips the switch.
 
 **Demo video (2 minutes): https://youtu.be/UV87ZvNrIBg**
 
+**Write-up: https://builder.aws.com/project/3NBAKxyoUfZuDy8hJxonYr5Nv53/five-amps-a-shared-board-for-a-home-that-buys-its-electricity-by-the-ampere**
+
 <p>
   <img src="docs/img/board.png" width="230" alt="The board: a gauge at 3.1 of 5.0 amps, with the appliances under it">
   <img src="docs/img/does-not-fit.png" width="230" alt="The air conditioner does not fit now, and the board offers to switch the washing machine off">
