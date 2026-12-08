@@ -11,7 +11,7 @@ the next appliance fits. It answers before anyone flips the switch.
 
 **Live app: https://five-amps.amplify.app** ("Try a sample home" needs no account.)
 
-**Demo video (2 minutes): https://youtu.be/rOXGbUhjCQE**
+**Demo video (2 minutes): https://youtu.be/UV87ZvNrIBg**
 
 <p>
   <img src="docs/img/board.png" width="230" alt="The board: a gauge at 3.1 of 5.0 amps, with the appliances under it">
@@ -180,7 +180,9 @@ What the numbers do not show:
 
 - **AWS Amplify, Basic plan: $0.** Hosting, the Postgres database, sign-in and the Data API are all
   inside it. The plan gives each backend 100 BCU-hours of database compute a month and does not
-  bill for more: a backend that used them up would be paused until the next month.
+  bill for more: a backend that used them up would be paused until the next month. For the day the
+  app was built, tested and recorded (7 December 2026), the meter showed 1.34 BCU-hours for the
+  live backend and 1.96 for the preview backend.
 - **Amazon Bedrock: about $0.0004 per label photo**, billed to the account outside the Amplify
   plan. One photo is 707 input tokens and about 61 output tokens at the us-east-1 list price for
   Nova 2 Lite ($0.00033 and $0.00275 per 1,000 tokens). The database caps the app at 300 photos in
